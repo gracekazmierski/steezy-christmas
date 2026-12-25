@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Maggie Skis</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="A tiny pixel-art skiing adventure. Get Maggie down the mountain to Santa's Workshop.">
+  <meta name="theme-color" content="#1a1626">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Maggie Skis">
+  <meta property="og:title" content="Maggie Skis">
+  <meta property="og:description" content="Santa is waiting at the bottom of the hill.">
+  <link rel="icon" type="image/png" href="assets/icon.png">
+  <link rel="apple-touch-icon" href="assets/icon.png">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="stage">
+    <canvas id="game" tabindex="0" role="img" aria-label="A pixel-art skiing game starring Maggie. Left and right arrow keys to ski, space to start and enter, M to mute."></canvas>
+  </div>
+  <div id="announce" aria-live="polite"></div>
+  <noscript>This little game needs JavaScript to ski.</noscript>
+
+  <script src="js/gfx.js"></script>
+  <script src="js/sprites.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/scenery.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/scene-ski.js"></script>
+  <script src="js/scene-village.js"></script>
+  <script src="js/scene-workshop.js"></script>
+  <script>boot();</script>
+</body>
+</html>

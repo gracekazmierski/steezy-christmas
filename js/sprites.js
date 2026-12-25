@@ -444,6 +444,13 @@ function gift(v = 0) {
     R(c, r, 8, 21 - h, 4, 3); R(c, r, 14, 21 - h, 4, 3); R(c, r, 12, 22 - h, 2, 2); R(c, P.k, 9, 22 - h, 2, 1); R(c, P.k, 15, 22 - h, 2, 1);
   });
 }
+function cookie(f = 0) {                                   // a gingerbread man, mid star-jump
+  return sprite('cook' + f, 20, 22, 10, 19, c => {
+    E(c, P.b3, 10, 5, 4, 4); R(c, P.b3, 7, 9, 7, 7); R(c, P.b3, f ? 3 : 4, f ? 8 : 10, f ? 14 : 13, 3); R(c, P.b3, 6, 15, 4, 4); R(c, P.b3, 11, 15, 4, 4);
+    R(c, P.b4, 7, 2, 3, 1); R(c, P.k, 8, 4, 1, 2); R(c, P.k, 12, 4, 1, 2); R(c, P.w, 9, 7, 3, 1); R(c, P.r3, 10, 10); R(c, P.g4, 10, 13);
+    R(c, P.w, 6, 17, 4, 1); R(c, P.w, 11, 17, 4, 1); R(c, P.w, f ? 4 : 5, f ? 8 : 10, 1, 3); R(c, P.w, 15, f ? 8 : 10, 1, 3);
+  });
+}
 function cane(v = 0) {
   return sprite('cane' + v, 26, 40, 13, 34, c => {
     const pts = []; for (let y = 34; y > 12; y--) pts.push([9, y]);

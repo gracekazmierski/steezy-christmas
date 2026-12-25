@@ -53,7 +53,23 @@ const Sound = (() => {
   }
   /* Browsers only allow sound after a tap or key press, so this is
      called from every input event until the audio is awake. */
+  /* iPhones file Web Audio under "ringer", so the side switch silences it.
+     Asking for a "playback" session (or, before iOS 16.4, keeping a silent
+     audio tag playing) makes the game count as media, like a video. */
+  let hush = null;
+  function asMedia() {
+    if (navigator.audioSession) { try { navigator.audioSession.type = 'playback'; } catch (e) { /* fine */ } return; }
+    if (!/iP(hone|ad|od)/.test(navigator.userAgent) && !(navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) return;
+    if (!hush) {
+      const n = 4000, b = new Uint8Array(44 + n).fill(128), v = new DataView(b.buffer), str = (o, s) => [...s].forEach((ch, i) => { b[o + i] = ch.charCodeAt(0); });
+      str(0, 'RIFF'); v.setUint32(4, 36 + n, true); str(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+      v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); str(36, 'data'); v.setUint32(40, n, true);
+      hush = new Audio('data:audio/wav;base64,' + btoa(String.fromCharCode(...b))); hush.loop = true; hush.setAttribute('playsinline', '');
+    }
+    if (hush.paused && !document.hidden) hush.play().catch(() => { /* next tap */ });
+  }
   function wake() {
+    asMedia();
     if (!ac) {
       const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
       ac = new AC();
@@ -66,7 +82,10 @@ const Sound = (() => {
       const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
       if (wanted) play(wanted);
     }
-    if (ac.state !== 'running' && !document.hidden) ac.resume();
+    if (ac.state !== 'running' && !document.hidden) {
+      const s = ac.createBufferSource(); s.buffer = ac.createBuffer(1, 1, 22050); s.connect(ac.destination); s.start(0);   // the nudge older iPhones need
+      ac.resume().then(tick, () => { /* next tap */ });
+    }
   }
   function tone(out, t, f, len, vol, wave = .5, to = 0, vib = 0) {
     const o = ac.createOscillator(), g = ac.createGain();
@@ -146,6 +165,7 @@ const Sound = (() => {
     santa: () => tone(fx, ac.currentTime, 190 + Math.random() * 50, .05, .15, .25),
     select: () => seq(['C5', 'G5', 'C6', 'E6'], .06, .25),
     hover: () => tone(fx, ac.currentTime, 880, .04, .08, .25),
+    cookie: () => seq(['B5', 'E6'], .06, .25, .13, 1.6),
     crash: () => { const t = ac.currentTime; tone(fx, t, 620, .4, .16, .25, 70); hiss(fx, t, .3, .3, 'lowpass', 1500, 200); [0, 1, 2].forEach(i => tone(fx, t + .42 + i * .13, 190 - i * 25, .08, .16, 'triangle', 90)); },
     popout: () => { const t = ac.currentTime; tone(fx, t, 180, .12, .2, .5, 900); hiss(fx, t, .14, .16, 'highpass', 2500); },
     jump: () => tone(fx, ac.currentTime, 260, .32, .15, .25, 1150),
@@ -163,7 +183,7 @@ const Sound = (() => {
   };
   const sfx = n => { if (ac && ac.state === 'running' && !muted) FX[n](); };
 
-  document.addEventListener('visibilitychange', () => { if (ac) document.hidden ? ac.suspend() : ac.resume(); });
+  document.addEventListener('visibilitychange', () => { if (hush && document.hidden) hush.pause(); if (ac) document.hidden ? ac.suspend() : ac.resume(); });
   return {
     wake, play, stop, sfx, beat, songs: SONGS,
     get muted() { return muted; },

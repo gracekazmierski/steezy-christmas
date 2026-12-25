@@ -6,8 +6,8 @@
 ------------------------------------------------------------------- */
 'use strict';
 
-const MESSAGE = 'MERRY CHRISTMAS MAGGIE!';
-const FAREWELL = 'HO HO HO! HAVE THE BEST CHRISTMAS!';
+const MESSAGE = 'MERRY FREAKING CHRISTMAS';
+const FAREWELL = ['NOT AS GOOD AS THE SYMPHONY', 'BUT ENJOY THE SHOW'];
 const BPM = SONGS.dance.bpm;
 
 const WorkshopScene = {
@@ -15,14 +15,14 @@ const WorkshopScene = {
   enter() { this.t = 0; this.phase = 'arrive'; this.pt = 0; this.typed = 0; this.beatT = 0; this.last = -1; this.ball = 0; this.did = {}; this.bits.a = []; this.count = 0; this.party = 0; Sound.play('village'); },
   layout() {
     const { W, H, tall, bottom } = Game; this.cx = W >> 1;
-    this.sy = tall ? H - 112 - bottom : H - 62 - Math.min(bottom, 6); this.fy = tall ? this.sy - 64 : this.sy - 40;
+    this.wide = !tall && W > textW(FAREWELL.join(' ')) + 14; this.sy = tall ? H - 112 - bottom : H - (this.wide ? 62 : 73) - Math.min(bottom, 6); this.fy = tall ? this.sy - 64 : this.sy - 40;
     this.room = paintRoom(W, H, this.fy, this.sy, tall);
     // everybody's mark on the dance floor: [x, y, elf]
     this.crew = tall ? [[-47, -17, 0], [47, -17, 1], [-79, -5, 2], [79, -5, 5], [46, 29, 3], [0, 36, 4]] : [[-78, 2, 0], [78, 2, 1], [-110, -7, 2], [110, -7, 5], [46, 11, 3], [140, 4, 4]];
     if (tall) this.crew.pop(); else this.crew = this.crew.filter(q => Math.abs(q[0]) < W / 2 - 10);
     if (!tall && W > 440) this.crew.push([-170, 0, 1], [172, -6, 0]);
     this.star = tall ? [-46, 29] : [-44, 11];              // Maggie's mark
-    this.lines = tall || W < 260 ? ['MERRY', 'CHRISTMAS', 'MAGGIE!'] : ['MERRY CHRISTMAS', 'MAGGIE!'];
+    this.lines = tall || W < 260 ? ['MERRY', 'FREAKING', 'CHRISTMAS'] : ['MERRY FREAKING', 'CHRISTMAS'];
     const by = tall ? H - 27 - bottom : H - 25 - Math.min(bottom, 6), g = tall ? 4 : 8;
     this.b1 = new Button('DANCE AGAIN', () => this.press(), { col: [P.g2, P.g3, P.g1], w: tall ? 88 : 0 }); this.b2 = new Button('SKI AGAIN', () => this.restart(), { w: tall ? 84 : 0 });
     if (!this.b1.w) { this.b1.w = textW('DANCE AGAIN') + 18; this.b2.w = textW('SKI AGAIN') + 18; }
@@ -68,7 +68,7 @@ const WorkshopScene = {
         if (k === 30) { this.burst(45); Sound.sfx('hoho'); if (!calm) Game.shake = 2; }
         if (k === 18) Sound.sfx('slip'); if (k === 22) Sound.sfx('popout');
       }
-      if (this.party > 1.5) this.once('bye', () => say(FAREWELL + ' Press space to dance again.'));
+      if (this.party > 1.5) this.once('bye', () => say(FAREWELL.join(' ') + '. Press space to dance again.'));
     }
   },
 
@@ -196,8 +196,8 @@ const WorkshopScene = {
   },
   farewell(c) {
     const { W, tall } = Game, y = this.b1.y, { cx } = this;
-    if (tall) { text(c, 'HO HO HO!', cx, y - 37, P.y2, { a: .5, ink: P.k }); text(c, 'HAVE THE BEST CHRISTMAS!', cx, y - 25, P.w, { a: .5, ink: P.k }); text(c, Game.touch ? 'TAP SANTA FOR AN ENCORE' : 'PRESS SPACE TO DANCE AGAIN', cx, y - 11, P.y3, { a: .5, ink: P.b0, font: TINY }); }
-    else { text(c, FAREWELL, cx, y - 22, P.y2, { a: .5, ink: P.k }); text(c, Game.touch ? 'TAP SANTA FOR AN ENCORE' : 'PRESS SPACE TO DANCE AGAIN', cx, y - 10, P.y3, { a: .5, ink: P.b0, font: TINY }); }
+    if (tall) { text(c, FAREWELL[0], cx, y - 37, P.y2, { a: .5, ink: P.k }); text(c, FAREWELL[1], cx, y - 25, P.y2, { a: .5, ink: P.k }); text(c, Game.touch ? 'TAP SANTA FOR AN ENCORE' : 'PRESS SPACE TO DANCE AGAIN', cx, y - 11, P.y3, { a: .5, ink: P.b0, font: TINY }); }
+    else { (this.wide ? [FAREWELL.join(' ')] : FAREWELL).forEach((l, i, all) => text(c, l, cx, y - 22 - (all.length - 1 - i) * 11, P.y2, { a: .5, ink: P.k })); text(c, Game.touch ? 'TAP SANTA FOR AN ENCORE' : 'PRESS SPACE TO DANCE AGAIN', cx, y - 10, P.y3, { a: .5, ink: P.b0, font: TINY }); }
     this.b1.draw(c); this.b2.draw(c);
   }
 };

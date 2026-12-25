@@ -9,11 +9,12 @@
 const canvas = document.getElementById('game'), ctx = canvas.getContext('2d', { alpha: false });
 const announcer = document.getElementById('announce');
 const say = s => { announcer.textContent = s; };          // for screen readers
+const header = document.getElementById('header');
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const Game = {
   W: 320, H: 200, S: 3, tall: false, top: 0, bottom: 0,   // top/bottom: notch and home-bar margins
-  scene: null, t: 0, shake: 0, touch: matchMedia('(pointer: coarse)').matches,
+  scene: null, t: 0, shake: 0, points: 0, touch: matchMedia('(pointer: coarse)').matches,
   keys: { left: false, right: false }, pointers: new Map(), mouse: { x: -99, y: -99 },
   wipe: null,
 
@@ -23,6 +24,7 @@ const Game = {
     this.S = Math.max(1, Math.floor(Math.min(dw / 186, dh / 196)));
     this.W = Math.ceil(dw / this.S); this.H = Math.ceil(dh / this.S);
     this.tall = this.H > this.W * 1.15;
+    header.className = this.tall ? 'tall' : '';
     canvas.width = this.W; canvas.height = this.H;
     canvas.style.width = this.W * this.S / dpr + 'px'; canvas.style.height = this.H * this.S / dpr + 'px';
     ctx.imageSmoothingEnabled = false;
@@ -35,7 +37,7 @@ const Game = {
     if (this.wipe) return;
     this.wipe = { t: 0, scene, x, y, half: false };
   },
-  set(scene) { this.scene = scene; this.pointers.clear(); this.keys.left = this.keys.right = false; scene.enter(); scene.layout(); },
+  set(scene) { this.scene = scene; header.hidden = scene !== SkiScene; this.pointers.clear(); this.keys.left = this.keys.right = false; scene.enter(); scene.layout(); },
   update(dt) {
     this.t += dt; this.shake = Math.max(0, this.shake - dt * 14);
     const w = this.wipe;
@@ -99,7 +101,7 @@ class Button {
 function toGame(e) { const r = canvas.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * Game.W, y: (e.clientY - r.top) / r.height * Game.H }; }
 const buttons = () => (Game.scene && Game.scene.buttons && Game.scene.buttons()) || [];
 canvas.addEventListener('pointerdown', e => {
-  e.preventDefault(); Sound.wake(); Game.touch = e.pointerType === 'touch';
+  e.preventDefault(); Game.touch = e.pointerType === 'touch'; if (!Game.touch) Sound.wake();   // a touch only counts once it lifts
   const p = toGame(e); Game.mouse = p;
   if (!Game.scene.noMute && inside(p, muteBox(), 6)) { Sound.toggle(); Sound.sfx('select'); return; }
   if (Game.wipe) return;
@@ -119,7 +121,9 @@ const lift = e => {
 addEventListener('pointerup', lift); addEventListener('pointercancel', lift);
 canvas.addEventListener('pointerleave', () => { Game.mouse = { x: -99, y: -99 }; });
 // iPhone manners: no pinch, no double-tap zoom, no long-press menu
-for (const n of ['touchstart', 'touchmove', 'touchend', 'gesturestart', 'contextmenu']) document.addEventListener(n, e => { if (e.cancelable && !(e.target.closest && e.target.closest('a'))) e.preventDefault(); if (n === 'touchend') Sound.wake(); }, { passive: false });
+for (const n of ['touchmove', 'gesturestart', 'contextmenu']) document.addEventListener(n, e => { if (e.cancelable) e.preventDefault(); }, { passive: false });
+// ...and leave plain taps alone, because those are what unlock sound
+for (const n of ['touchend', 'click']) document.addEventListener(n, () => Sound.wake());
 
 const SIDE = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' };
 addEventListener('keydown', e => {

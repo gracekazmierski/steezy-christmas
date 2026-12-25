@@ -31,7 +31,7 @@ const SkiScene = {
   bits: new Bits(), flakes: new Snowfall(),
   enter() {
     Object.assign(this, { mode: 'title', t: 0, d: 0, x: 0, vx: 0, spd: 0, tum: 0, inv: 0, foot: 0, tracks: [], things: [], over: 0, line: '', lineT: 0, safe: 0, nextRow: 0, ev: 0, pan: 0, lastSteer: 0 });
-    this.bits.a = []; Sound.play('ski'); say('Press start. Use the left and right arrow keys to ski.');
+    this.bits.a = []; Game.points = 0; Sound.play('ski'); say('Press start. Use the left and right arrow keys to ski.');
   },
   layout() {
     const { W, H, tall } = Game;
@@ -40,15 +40,15 @@ const SkiScene = {
     this.hw = Math.min(W * .42, 128); this.v0 = clamp((H - this.runY) / 1.95, 80, 138);
     this.total = this.v0 * 1.12 * 36; this.wind = Math.min(40, (W / 2 - this.hw) * .7 + 4);
     this.sky = paintSky(W, this.horizon + 10, 3); const c = this.sky.x, k = tall ? 1.25 : 1;
-    paintMoon(c, Math.round(W * .8), Math.round(H * .13) + Game.top, 12);
+    if (!tall && W < H * 1.5) paintMoon(c, Math.round(W * .47), Math.round(H * .27), 10); else paintMoon(c, Math.round(W * .84), Math.round(H * .13) + Game.top, 12);
     simplePeak(c, Math.round(W * .22), this.horizon + 10, 170, 48 * k | 0); simplePeak(c, Math.round(W * .74), this.horizon + 10, 210, 60 * k | 0);
     this.flakes.fit(W, H, .4);
     this.start = new Button('PRESS START', () => this.press()).at(W / 2, tall ? H - 70 - Game.bottom : H - 26);
   },
   buttons() { return this.mode === 'title' ? [this.start] : []; },
-  press() { if (this.mode === 'title' && this.t > .3) { this.mode = 'run'; this.t = 0; this.nextRow = Game.H * .85; Sound.sfx('jump'); this.line = 'SHABOOYAH!'; this.lineT = 1.8; say('Shabooyah!'); } },
+  press() { if (this.mode === 'title' && this.t > .3) { this.mode = 'run'; this.t = 0; this.nextRow = Game.H * .85; Sound.sfx('jump'); this.line = 'SHABOOYAH!'; this.lineT = 1.8; header.hidden = true; say('Shabooyah!'); } },
   tap() { this.press(); },
-  add(x, wy, w, spr) { this.things.push({ x, wy, w, spr, t: rnd(3), seen: false, hit: 0 }); },
+  add(x, wy, w, spr, snack = false) { this.things.push({ x, wy, w, spr, snack, t: rnd(3), seen: false, hit: 0 }); },
   mid(wy) { return (Math.sin(wy * .0046) * .75 + Math.sin(wy * .0113 + 1) * .35) * this.wind * clamp(Math.abs(wy) / 150, 0, 1); },
   half(wy) { return this.hw * lerp(.5, 1, clamp((wy - this.hz) / 90, 0, 1)); },
   toY(wy) { return wy - this.d + lerp(this.titleY, this.runY, this.pan); },
@@ -62,6 +62,8 @@ const SkiScene = {
       let x, tries = 0; do { x = rnd(-hw, hw); } while (used.some((u, j) => Math.abs(u - x) < (j ? 44 : 32)) && ++tries < 14);
       if (tries < 14) { used.push(x); this.obstacle(pick(['pine', 'pine', 'pine', 'snowman', 'gift', 'cane', 'reindeer']), m + x, wy + rnd(-8, 8)); }
     }
+    // gingerbread men mark the clear way
+    if (Math.random() < .6) for (let i = 0; i < 3; i++) this.add(this.mid(wy + i * 20) + this.safe, wy + i * 20, 6, o => cookie((o.t * 3 | 0) % 2), true);
   },
   obstacle(kind, x, wy) {
     const v = Math.random() * 3 | 0, beat = o => (o.t * 2 | 0) % 2, blink = o => o.t % 3 < .15 ? 'blink' : 'open';
@@ -111,11 +113,14 @@ const SkiScene = {
       this.nextRow += lerp(1, .82, p) * this.v0;
     }
     if (this.ev < this.EVENTS.length && ahead > this.EVENTS[this.ev][0] * this.total) { this.EVENTS[this.ev][1](this, this.EVENTS[this.ev][0] * this.total); this.ev++; }
-    for (const o of this.things) if (!o.seen && o.wy < this.d + 5) {
+    for (const o of this.things) if (o.snack && this.mode === 'run' && Math.abs(o.wy - this.d) < 13 && Math.abs(o.x - this.x) < 15) {
+      o.gone = true; Game.points += 10; Sound.sfx('cookie'); this.bits.add({ kind: 'text', txt: '+10', x: o.x + 18, y: this.toY(o.wy) - 14, vy: 50, life: .6, col: P.y2 });
+    }
+    for (const o of this.things) if (!o.snack && !o.seen && o.wy < this.d + 5) {
       if (o.wy > before - 6 && Math.abs(o.x - this.x) < o.w + 5 && this.tum <= 0 && this.inv <= 0 && this.mode === 'run') { o.seen = true; o.hit = .01; this.crash(); }
       else if (o.wy < this.d - 6) o.seen = true;
     }
-    this.things = this.things.filter(o => this.toY(o.wy) > -40);
+    this.things = this.things.filter(o => !o.gone && this.toY(o.wy) > -40);
 
     if (this.mode === 'run' && this.d >= this.total) { this.mode = 'over'; this.tum = 0; Sound.sfx('made'); }
     if (this.mode === 'over') { this.over += dt; if (this.over > 1.8) Game.go(VillageScene, this.x + Game.W / 2, my - 16); }
@@ -154,6 +159,7 @@ const SkiScene = {
     const fy = Math.round(this.toY(this.total)); if (fy > -20 && fy < H + 90) this.drawFinish(c, Math.round(mx + this.mid(this.total)), Math.round(this.hw), fy);
     c.save(); c.translate(mx, 0); this.bits.draw(c); c.restore(); this.flakes.draw(c);
     if (this.lineT > 0) bubble(c, this.line, mx + this.x, my - 38, W, { font: BIG });
+    if (!title) { put(c, cookie(0), 14 + Game.left, 24 + Game.top); text(c, String(Game.points), 27 + Game.left, 11 + Game.top, P.w, { ink: P.k }); }
     if (title) this.drawTitle(c); else if (Game.touch && this.mode === 'run' && this.t < 5) this.drawArrows(c);
   },
   drawMaggie(c, x, y) {

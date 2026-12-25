@@ -85,9 +85,13 @@ const VillageScene = {
       const s = 'YOU MADE IT!', y0 = tall ? Math.round(H * .1) + top : 9; let x = cx - textW(s, 2) / 2;
       [...s].forEach((ch, i) => { const k = clamp((t - 2.3 - i * .055) / .5, 0, 1), y = y0 - (1 - k) * 60 + Math.abs(Math.sin(k * Math.PI * 2)) * (1 - k) * -16 + (k === 1 ? Math.round(Math.sin(t * 3 + i * .5)) : 0); if (ch !== ' ' && k > 0) text(c, ch, x, y, i % 2 ? P.y2 : P.w, { s: 2, ink: P.k, sh: P.r1 }); x += textW(ch, 2) + 2; });
     }
+    if (this.made && t > 3.1) {
+      const s = Game.points + ' GINGERBREAD POINTS';
+      if (tall) text(c, s, cx, Math.round(H * .1) + top + 25, P.w, { a: .5, ink: P.n0 }); else text(c, s, this.btn.x - 10, this.btn.y + 11, P.n2, { a: 1, font: TINY, ink: P.w });
+    }
     if (this.ready()) {
       const k = clamp((t - 3.5) / .3, 0, 1); if (k < 1) { c.save(); c.translate(0, Math.round((1 - k) * 50)); this.btn.draw(c); c.restore(); } else this.btn.draw(c);
-      if (tall) text(c, Game.touch ? 'TAP TO COME IN FROM THE COLD' : 'OR PRESS SPACE', cx, this.btn.y + 40, P.n2, { a: .5, font: TINY });
+      if (tall && !Game.touch) text(c, 'OR PRESS SPACE', cx, this.btn.y + 40, P.n2, { a: .5, font: TINY });
       else if (!Game.touch) text(c, 'OR PRESS SPACE', this.btn.x + this.btn.w + 10, this.btn.y + 11, P.n2, { font: TINY, ink: P.w });
     }
   },

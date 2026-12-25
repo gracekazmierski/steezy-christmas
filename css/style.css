@@ -18,3 +18,12 @@ html, body {
 }
 #announce { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 noscript { position: fixed; inset: 0; display: grid; place-items: center; color: #f6fbff; font: 16px monospace; }
+
+/* Start-page heading: an ordinary system font, not the game's pixel lettering */
+#header {
+  position: fixed; left: 0; right: 0; top: calc(10% + var(--safe-t) / 2); margin: 0; transform: translateY(-50%);
+  text-align: center; white-space: nowrap; pointer-events: none; color: #fff;
+  font: bold min(11vw, 9vh)/1 Helvetica, Arial, sans-serif;
+}
+#header.tall { top: calc(20.5% + var(--safe-t) / 2); }
+#header[hidden] { display: none; }
